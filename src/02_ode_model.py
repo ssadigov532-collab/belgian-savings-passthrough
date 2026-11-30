@@ -160,11 +160,11 @@ def main():
 def make_figure(df, paths, params):
     """Figure 1: Belgian rates - observed (dots) vs solved ODE (lines)."""
     months = pd.to_datetime(df.index)
-    colors = {"mortgage": "#c0392b", "term1y": "#2874a6", "savings": "#1e8449"}
+    colors = {"mortgage": "#8c2f39", "term1y": "#3d6a8f", "savings": "#2f6f5e"}
     labels = {"mortgage": "Mortgages", "term1y": "Term deposits (≤1y)", "savings": "Savings accounts"}
 
     fig, ax = plt.subplots(figsize=(10, 6.2))
-    ax.step(months, df["ECB_DFR"], where="mid", color="black", lw=2, label="ECB deposit facility rate P(t)")
+    ax.step(months, df["ECB_DFR"], where="mid", color="#14213d", lw=2, label="ECB deposit facility rate P(t)")
     for prod, col in colors.items():
         s = f"BE_{prod}"
         p = params.set_index("series").loc[s]

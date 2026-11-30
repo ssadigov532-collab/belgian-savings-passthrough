@@ -124,9 +124,9 @@ def figure_country_comparison(betas, ode):
     x = np.arange(len(order))
     w = 0.27
     bars = [
-        (sav["beta_hiking"], "Savings — hiking 2022-24", "#1e8449"),
-        (sav["beta_cutting"], "Savings — cutting 2024-25", "#82e0aa"),
-        (mort["beta_hiking"], "Mortgages — hiking 2022-24", "#c0392b"),
+        (sav["beta_hiking"], "Savings — hiking 2022-24", "#2f6f5e"),
+        (sav["beta_cutting"], "Savings — cutting 2024-25", "#9cc5b6"),
+        (mort["beta_hiking"], "Mortgages — hiking 2022-24", "#8c2f39"),
     ]
     for i, (vals, lab, col) in enumerate(bars):
         bb = ax1.bar(x + (i - 1) * w, vals, w, label=lab, color=col)
@@ -139,7 +139,7 @@ def figure_country_comparison(betas, ode):
     ax1.set_ylim(0, 1.15)
     ax1.legend(fontsize=8.5, frameon=False, loc="upper right", bbox_to_anchor=(1, 0.86))
 
-    cols = ["#1e8449" if c == "BE" else "#95a5a6" for c in order]
+    cols = ["#2f6f5e" if c == "BE" else "#bdb6a6" for c in order]
     hb = ax2.barh(names[::-1], hl.to_numpy()[::-1], color=cols[::-1])
     ax2.bar_label(hb, labels=hl_labels[::-1], fontsize=8.5, padding=3)
     ax2.set_xlabel("Half-life of savings rate adjustment (months, ODE)")
@@ -160,11 +160,11 @@ def figure_cumulative(dl):
     """Figure 3: cumulative pass-through B(h) for Belgian products (with 95 % CI) vs euro-area savings."""
     fig, ax = plt.subplots(figsize=(9, 5))
     styles = {
-        "BE_term1y": ("Belgium — term deposits (≤1y)", "#2874a6", "-"),
-        "BE_mortgage": ("Belgium — mortgages", "#c0392b", "-"),
-        "BE_savings": ("Belgium — savings accounts", "#1e8449", "-"),
-        "U2_savings": ("Euro area — savings accounts", "#1e8449", "--"),
-        "BE_overnight": ("Belgium — current accounts", "#7f8c8d", "-"),
+        "BE_term1y": ("Belgium — term deposits (≤1y)", "#3d6a8f", "-"),
+        "BE_mortgage": ("Belgium — mortgages", "#8c2f39", "-"),
+        "BE_savings": ("Belgium — savings accounts", "#2f6f5e", "-"),
+        "U2_savings": ("Euro area — savings accounts", "#2f6f5e", "--"),
+        "BE_overnight": ("Belgium — current accounts", "#8a8f99", "-"),
     }
     for s, (lab, col, ls) in styles.items():
         d = dl[dl.series == s]

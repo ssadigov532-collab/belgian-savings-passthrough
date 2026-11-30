@@ -7,191 +7,365 @@
 <meta name="description" content="How slowly do Belgian banks pass ECB rate hikes on to savers? A first-order ODE model and pass-through regressions on ECB data, 2003–2026.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600;8..60,700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.css">
 <style>
   :root {
-    --bg: #faf8f4; --surface: #ffffff; --ink: #1c1c1a; --muted: #5f5d57; --line: #e4e0d7;
-    --savings: #1e8449; --savings-soft: #e3f2e8; --mortgage: #c0392b; --term: #2874a6; --policy: #1c1c1a;
-    --overnight: #7f8c8d; --accent: #1e8449;
+    --paper: #f6f3ec; --paper-2: #fbf9f4; --ink: #14213d; --ink-2: #2b3650; --muted: #5d6577;
+    --rule: #d8d1c2; --rule-strong: #14213d; --gold: #a8844c;
+    --savings: #2f6f5e; --savings-soft: rgba(47,111,94,.09); --gap: rgba(168,132,76,.16);
+    --mortgage: #8c2f39; --term: #3d6a8f; --policy: #14213d; --overnight: #8a8f99; --accent: #2f6f5e;
+    --serif: "Newsreader", Georgia, "Times New Roman", serif;
+    --sans: "IBM Plex Sans", "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
   }
   @media (prefers-color-scheme: dark) {
     :root:not([data-theme="light"]) {
-      --bg: #141513; --surface: #1c1d1b; --ink: #ecebe6; --muted: #a3a199; --line: #2f302c;
-      --savings: #4cc483; --savings-soft: #1b2e22; --mortgage: #ec7063; --term: #5dade2; --policy: #ecebe6;
-      --overnight: #aab7b8; --accent: #4cc483;
+      --paper: #0f1522; --paper-2: #151c2c; --ink: #e9e5da; --ink-2: #cfcabd; --muted: #9aa1b0;
+      --rule: #2a3346; --rule-strong: #e9e5da; --gold: #c9a56b;
+      --savings: #6fbfa5; --savings-soft: rgba(111,191,165,.10); --gap: rgba(201,165,107,.16);
+      --mortgage: #e08a8f; --term: #8db7dc; --policy: #e9e5da; --overnight: #a5abb6; --accent: #6fbfa5;
     }
   }
   :root[data-theme="dark"] {
-    --bg: #141513; --surface: #1c1d1b; --ink: #ecebe6; --muted: #a3a199; --line: #2f302c;
-    --savings: #4cc483; --savings-soft: #1b2e22; --mortgage: #ec7063; --term: #5dade2; --policy: #ecebe6;
-    --overnight: #aab7b8; --accent: #4cc483;
+    --paper: #0f1522; --paper-2: #151c2c; --ink: #e9e5da; --ink-2: #cfcabd; --muted: #9aa1b0;
+    --rule: #2a3346; --rule-strong: #e9e5da; --gold: #c9a56b;
+    --savings: #6fbfa5; --savings-soft: rgba(111,191,165,.10); --gap: rgba(201,165,107,.16);
+    --mortgage: #e08a8f; --term: #8db7dc; --policy: #e9e5da; --overnight: #a5abb6; --accent: #6fbfa5;
   }
+
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 17px/1.65 "Inter", system-ui, sans-serif; }
-  main { max-width: 760px; margin: 0 auto; padding: 0 16px 80px; }
-  .wide { max-width: 1040px; margin-left: auto; margin-right: auto; }
-  h1, h2, h3 { font-family: "Source Serif 4", Georgia, serif; line-height: 1.2; }
-  h1 { font-size: clamp(2.1rem, 6vw, 3.3rem); margin: 0 0 .4em; letter-spacing: -0.01em; }
-  h2 { font-size: 1.65rem; margin: 2.6em 0 .6em; padding-top: .6em; border-top: 1px solid var(--line); }
-  h3 { font-size: 1.2rem; margin: 1.8em 0 .4em; }
+  body { margin: 0; background: var(--paper); color: var(--ink); font: 400 18.5px/1.62 var(--serif);
+         font-feature-settings: "kern", "liga"; -webkit-font-smoothing: antialiased; }
+  a { color: var(--accent); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+  a:hover { color: var(--ink); }
   p { margin: 0 0 1em; }
-  a { color: var(--accent); }
-  .kicker { font-size: .8rem; letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin: 64px 0 14px; }
-  .lede { font-size: 1.22rem; color: var(--muted); font-family: "Source Serif 4", Georgia, serif; }
-  .byline { font-size: .9rem; color: var(--muted); margin-top: 1.4em; }
-  .question { background: var(--savings-soft); border-left: 4px solid var(--savings); padding: 18px 22px; margin: 2em 0;
-              font-family: "Source Serif 4", Georgia, serif; font-size: 1.2rem; border-radius: 0 6px 6px 0; }
-  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 2em 0; }
-  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 16px; }
-  .stat b { display: block; font-family: "Source Serif 4", Georgia, serif; font-size: 1.75rem; line-height: 1.1; white-space: nowrap; }
-  .stat span { font-size: .85rem; color: var(--muted); }
-  .stat.green b { color: var(--savings); } .stat.red b { color: var(--mortgage); }
-  figure { margin: 2em 0; }
-  figure img { width: 100%; height: auto; display: block; background: #fff; border-radius: 6px; border: 1px solid var(--line); }
-  figcaption { font-size: .88rem; color: var(--muted); margin-top: .6em; }
-  figcaption a { white-space: nowrap; }
-  .math { overflow-x: auto; padding: 4px 0; }
-  .eq { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; margin: 1.2em 0; overflow-x: auto; }
-  table { border-collapse: collapse; width: 100%; font-size: .9rem; }
-  th, td { padding: 7px 8px; text-align: right; border-bottom: 1px solid var(--line); white-space: nowrap; }
-  th:first-child, td:first-child { text-align: left; }
-  th { font-weight: 600; color: var(--muted); font-size: .82rem; }
-  tr.hl td { background: var(--savings-soft); font-weight: 600; }
-  .table-wrap { overflow-x: auto; background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 6px 10px; margin: 1.2em 0; }
-  .explorer { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 18px; margin: 2em 0; }
-  .controls { display: flex; flex-wrap: wrap; gap: 8px 18px; align-items: center; margin-bottom: 12px; font-size: .9rem; }
-  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; flex-wrap: wrap; }
-  .seg button { background: none; border: 0; padding: 6px 11px; font: inherit; color: var(--ink); cursor: pointer; border-right: 1px solid var(--line); }
+  .num, td, th, .kf b { font-variant-numeric: tabular-nums lining-nums; }
+
+  /* ---------- masthead ---------- */
+  .masthead { border-bottom: 3px double var(--rule-strong); }
+  .masthead-inner { max-width: 1120px; margin: 0 auto; padding: 14px 16px 10px; display: flex; justify-content: space-between;
+                    gap: 12px; font: 500 .72rem/1.3 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); }
+  .masthead-inner b { color: var(--ink); font-weight: 600; }
+
+  /* ---------- layout: margin column + text column ---------- */
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 16px; }
+  .row { display: grid; grid-template-columns: 1fr; }
+  .col { max-width: 690px; }
+  .margin-label { font: 500 .72rem/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+  .margin-label .n { font-family: var(--mono); color: var(--gold); letter-spacing: 0; margin-right: 8px; }
+  @media (min-width: 1000px) {
+    .row { grid-template-columns: 190px minmax(0, 690px); column-gap: 56px; }
+    .margin-label { position: sticky; top: 24px; align-self: start; margin-top: 10px; }
+    .margin-label .n { display: block; font-size: 1.6rem; line-height: 1; margin: 0 0 8px; }
+    .span-full { grid-column: 1 / -1; }
+    .span-right { grid-column: 2 / 3; }
+  }
+
+  /* ---------- hero ---------- */
+  header.hero { padding: 56px 0 8px; }
+  h1 { font: 500 clamp(2.6rem, 7.2vw, 5rem)/1.02 var(--serif); letter-spacing: -0.02em; margin: 0 0 .35em; max-width: 14ch; }
+  h1 em { font-style: italic; color: var(--savings); font-weight: 400; }
+  .lede { font-size: 1.32rem; line-height: 1.5; color: var(--ink-2); max-width: 36em; margin-bottom: 1.1em; }
+  .byline { font: 400 .85rem/1.5 var(--sans); color: var(--muted); display: flex; flex-wrap: wrap; gap: 6px 18px; }
+  .byline b { color: var(--ink); font-weight: 600; }
+
+  .hero-chart { margin: 40px 0 0; border-top: 1px solid var(--rule-strong); padding-top: 14px; }
+  .hero-chart .cap { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+                     font: 500 .74rem/1.4 var(--sans); letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+  .hero-chart .cap b { color: var(--ink); }
+  .legend-inline { display: flex; gap: 16px; flex-wrap: wrap; text-transform: none; letter-spacing: 0; font-size: .8rem; }
+  .legend-inline i { display: inline-block; width: 18px; height: 0; border-top: 2px solid; vertical-align: middle; margin-right: 6px; }
+  .legend-inline i.gapkey { height: 10px; border: 0; background: var(--gap); width: 14px; }
+  #hero-svg { width: 100%; height: auto; display: block; margin-top: 8px; overflow: visible; }
+  #hero-svg text { font-family: var(--sans); font-size: 11px; fill: var(--muted); }
+  #hero-svg .ann { font-family: var(--serif); font-style: italic; font-size: 14px; fill: var(--ink); }
+  #hero-svg .ann-num { font-family: var(--mono); font-size: 12px; fill: var(--gold); }
+
+  /* ---------- key figures ---------- */
+  .kfs { display: grid; grid-template-columns: repeat(2, 1fr); border-top: 1px solid var(--rule-strong); border-bottom: 1px solid var(--rule);
+         margin: 36px 0 8px; }
+  .kf { padding: 18px 18px 18px 0; border-bottom: 1px solid var(--rule); }
+  .kf:nth-child(odd) { border-right: 1px solid var(--rule); }
+  .kf:nth-child(even) { padding-left: 18px; }
+  .kf:nth-last-child(-n+2) { border-bottom: 0; }
+  .kf b { display: block; font: 400 2.15rem/1.05 var(--mono); letter-spacing: -0.03em; white-space: nowrap; margin-bottom: 6px; }
+  .kf span { display: block; font: 400 .82rem/1.45 var(--sans); color: var(--muted); }
+  .kf.green b { color: var(--savings); } .kf.red b { color: var(--mortgage); }
+  @media (min-width: 820px) {
+    .kfs { grid-template-columns: repeat(4, 1fr); }
+    .kf, .kf:nth-child(even) { padding: 20px 20px 20px 20px; border-bottom: 0; border-right: 1px solid var(--rule); }
+    .kf:first-child { padding-left: 0; } .kf:last-child { border-right: 0; }
+  }
+
+  /* ---------- question ---------- */
+  .question { margin: 44px 0 8px; padding: 4px 0 4px 26px; border-left: 2px solid var(--gold);
+              font: italic 400 1.5rem/1.42 var(--serif); color: var(--ink); max-width: 30em; }
+  .question::before { content: "Research question"; display: block; font: 500 .7rem/1 var(--sans); font-style: normal;
+                      letter-spacing: .16em; text-transform: uppercase; color: var(--gold); margin-bottom: 12px; }
+
+  /* ---------- sections ---------- */
+  section { padding: 56px 0 8px; border-top: 1px solid var(--rule); margin-top: 48px; }
+  h2 { font: 500 2rem/1.15 var(--serif); letter-spacing: -0.01em; margin: 0 0 .7em; }
+  h3 { font: 600 .8rem/1.3 var(--sans); letter-spacing: .12em; text-transform: uppercase; color: var(--ink); margin: 2.2em 0 .9em; }
+  ul, ol { padding-left: 1.2em; margin: 0 0 1.2em; }
+  li { margin-bottom: .5em; } li::marker { color: var(--gold); }
+  .findings { list-style: none; padding: 0; counter-reset: f; }
+  .findings li { counter-increment: f; position: relative; padding: 16px 0 16px 52px; margin: 0; border-top: 1px solid var(--rule); }
+  .findings li:last-child { border-bottom: 1px solid var(--rule); }
+  .findings li::before { content: counter(f, decimal-leading-zero); position: absolute; left: 0; top: 17px;
+                         font: 500 .95rem/1.5 var(--mono); color: var(--gold); }
+  .findings b { font-weight: 600; }
+
+  /* ---------- equations ---------- */
+  .eq { margin: 1.6em 0; padding: 18px 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); overflow-x: auto; overflow-y: hidden; }
+  .eq .katex-display { margin: 0; }
+  .katex { font-size: 1.08em; }
+  .math { white-space: nowrap; }
+  pre.code { margin: 1.4em 0; padding: 16px 18px; background: var(--paper-2); border: 1px solid var(--rule); border-left: 2px solid var(--gold);
+             font: 400 .82rem/1.7 var(--mono); color: var(--ink-2); overflow-x: auto; white-space: pre; }
+  code { font: 400 .82em var(--mono); background: var(--paper-2); border: 1px solid var(--rule); border-radius: 2px; padding: 1px 5px; }
+
+  /* ---------- figures ---------- */
+  figure { margin: 40px 0; }
+  figure img { width: 100%; height: auto; display: block; background: #fff; border: 1px solid var(--rule); }
+  figcaption { display: grid; grid-template-columns: 1fr; gap: 4px; margin-top: 12px; font: 400 .86rem/1.55 var(--sans); color: var(--muted); max-width: 760px; }
+  figcaption .fig-no { font: 600 .72rem/1.6 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--ink); }
+  figcaption a { white-space: nowrap; font-weight: 500; }
+
+  /* ---------- tables (booktabs) ---------- */
+  .table-wrap { overflow-x: auto; margin: 1.6em 0 .6em; }
+  table { border-collapse: collapse; width: 100%; font: 400 .9rem/1.4 var(--sans); border-top: 2px solid var(--rule-strong); border-bottom: 2px solid var(--rule-strong); }
+  th, td { padding: 9px 10px; text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; padding-left: 0; }
+  thead th { font-weight: 600; font-size: .76rem; color: var(--muted); border-bottom: 1px solid var(--rule-strong); }
+  tbody td { border-bottom: 1px solid var(--rule); font-family: var(--mono); font-size: .86rem; }
+  tbody td:first-child { font-family: var(--sans); font-size: .9rem; }
+  tbody tr:last-child td { border-bottom: 0; }
+  tr.hl td { background: var(--savings-soft); color: var(--ink); font-weight: 500; }
+  tr.hl td:first-child { box-shadow: inset 2px 0 0 var(--savings); padding-left: 10px; }
+  .note { font: 400 .82rem/1.55 var(--sans); color: var(--muted); }
+
+  /* ---------- explorer ---------- */
+  .explorer { margin: 1.4em 0 2em; padding: 20px 0 0; border-top: 2px solid var(--rule-strong); }
+  .controls { display: flex; flex-wrap: wrap; gap: 12px 22px; align-items: center; margin-bottom: 16px; font: 400 .86rem/1.3 var(--sans); }
+  .seg { display: inline-flex; flex-wrap: wrap; border: 1px solid var(--rule-strong); }
+  .seg button { background: transparent; border: 0; border-right: 1px solid var(--rule); padding: 7px 13px; font: 500 .8rem/1 var(--sans);
+                color: var(--ink); cursor: pointer; transition: background .15s, color .15s; }
   .seg button:last-child { border-right: 0; }
-  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--bg); }
-  .chk label { margin-right: 12px; white-space: nowrap; cursor: pointer; }
-  .chart-box { position: relative; height: 380px; }
-  .note { font-size: .85rem; color: var(--muted); }
-  ol li, ul li { margin-bottom: .45em; }
-  .findings li { margin-bottom: .9em; }
-  footer { border-top: 1px solid var(--line); margin-top: 4em; padding-top: 1.4em; font-size: .88rem; color: var(--muted); }
-  code { font-size: .88em; background: var(--surface); border: 1px solid var(--line); border-radius: 4px; padding: 1px 5px; }
-  @media (max-width: 560px) { body { font-size: 16px; } .chart-box { height: 300px; } h2 { font-size: 1.4rem; } }
+  .seg button:hover { background: var(--savings-soft); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+  .seg button:focus-visible, .chk input:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+  .chk { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .chk label { white-space: nowrap; cursor: pointer; color: var(--ink-2); }
+  .chk input { accent-color: var(--ink); margin: 0 5px 0 0; vertical-align: -1px; }
+  .chart-box { position: relative; height: 400px; }
+  #explorer-note { margin: 12px 0 0; padding-top: 10px; border-top: 1px solid var(--rule); }
+
+  /* ---------- footer ---------- */
+  footer { margin-top: 72px; border-top: 3px double var(--rule-strong); }
+  footer .wrap { padding-top: 20px; padding-bottom: 56px; font: 400 .82rem/1.6 var(--sans); color: var(--muted); }
+
+  /* ---------- motion (subtle, once) ---------- */
+  @media (prefers-reduced-motion: no-preference) {
+    .rise { opacity: 0; transform: translateY(10px); animation: rise .7s cubic-bezier(.2,.7,.2,1) forwards; }
+    .d1 { animation-delay: .05s; } .d2 { animation-delay: .15s; } .d3 { animation-delay: .25s; } .d4 { animation-delay: .35s; }
+    @keyframes rise { to { opacity: 1; transform: none; } }
+    #hero-svg .draw { stroke-dasharray: var(--len); stroke-dashoffset: var(--len); animation: draw 1.6s .4s ease-out forwards; }
+    #hero-svg .fade { opacity: 0; animation: fadein .8s 1.5s ease-out forwards; }
+    @keyframes draw { to { stroke-dashoffset: 0; } }
+    @keyframes fadein { to { opacity: 1; } }
+  }
+
+  @media (max-width: 560px) {
+    body { font-size: 17px; }
+    .lede { font-size: 1.15rem; }
+    .question { font-size: 1.25rem; padding-left: 18px; }
+    h2 { font-size: 1.6rem; }
+    .kf b { font-size: 1.6rem; }
+    .chart-box { height: 310px; }
+    .masthead-inner span:last-child { display: none; }
+  }
 </style>
 </head>
 <body>
-<main>
 
-<p class="kicker">Advanced Mathematics for Business &amp; Technology · VUB · 2026</p>
-<h1>The sticky savings rate</h1>
-<p class="lede">The ECB raised its policy rate by 4.5 percentage points in fourteen months. Belgian mortgage rates followed within weeks. Belgian savings rates barely moved. This page measures how slowly they moved, using a differential equation and twenty years of ECB data.</p>
-<p class="byline">Sadig Sadigov · <a href="https://github.com/ssadigov532-collab/belgian-savings-passthrough">Code &amp; data on GitHub</a></p>
+<div class="masthead"><div class="masthead-inner">
+  <span><b>Research note</b> · Monetary transmission · Belgium</span>
+  <span>Advanced Mathematics for Business &amp; Technology · VUB · 2026</span>
+</div></div>
 
-<div class="question">How fast, and how far, do Belgian banks pass changes in the ECB policy rate on to savers? And how does Belgium compare with Germany, France, the Netherlands and with Belgian mortgages?</div>
+<div class="wrap">
 
-<div class="stats">
-  <div class="stat"><b>+4.50 pp</b><span>ECB deposit rate, Jun 2022 → Sep 2023 (−0.50 % → 4.00 %)</span></div>
-  <div class="stat red"><b>+1.8 pp</b><span>Belgian mortgage rate over the same months (after already rising +0.5 pp before the first hike)</span></div>
-  <div class="stat green"><b>+0.86 pp</b><span>Belgian savings-account rate, Jun 2022 → May 2024</span></div>
-  <div class="stat green"><b>6.1 months</b><span>half-life of the Belgian savings rate's adjustment (ODE model)</span></div>
-</div>
+<header class="hero">
+  <h1 class="rise d1">The sticky <em>savings</em> rate</h1>
+  <p class="lede rise d2">The ECB raised its policy rate by 4.5 percentage points in fourteen months. Belgian mortgage rates followed within weeks. Belgian savings rates barely moved. This page measures how slowly they moved, using a differential equation and twenty years of ECB data.</p>
+  <p class="byline rise d3"><span>By <b>Sadig Sadigov</b></span><span>Data: ECB Data Portal, 2003–2026</span><span><a href="https://github.com/ssadigov532-collab/belgian-savings-passthrough">Code &amp; data on GitHub →</a></span></p>
 
-<h2>1 · Why this question</h2>
-<p>Most Belgian household savings sit in <em>regulated savings accounts</em> (gereglementeerde spaarrekening / compte d'épargne réglementé). These accounts are tax-advantaged and banks can change their rate at any time. When the ECB started raising rates in July 2022, banks could suddenly earn up to 4 % on the money they parked at the central bank. Savers kept earning well under 1 %.</p>
-<p>This became a political issue in 2023. The finance minister criticised the banks publicly, and in September 2023 the Belgian state sold a one-year state note directly to households at 2.81 % net. It raised about €22 billion, the largest such issue on record. My question is whether this frustration is visible in the data, and whether Belgium was really worse than its neighbours.</p>
-
-<h2>2 · Data</h2>
-<p>All data comes from the public <a href="https://data.ecb.europa.eu/">ECB Data Portal</a>. It covers January 2003 to September 2026, monthly, for Belgium, Germany, France, the Netherlands and the euro area:</p>
-<ul>
-  <li><b>ECB deposit facility rate</b> <span class="math">\(P(t)\)</span>, the rate banks earn on money parked at the ECB. The ECB publishes it daily and I average it per month.</li>
-  <li><b>Bank interest rates (MIR statistics)</b> on household products: savings accounts (notice ≤ 3 months), current accounts, term deposits (≤ 1 year) and mortgages. These are new-business rates, in % per year.</li>
-</ul>
-<p>That gives 21 series of 285 months each. A single script (<code>src/01_download_data.py</code>) downloads everything again through the ECB's API.</p>
-
-<h2>3 · Analysis 1: an ODE for the bank rate</h2>
-<p>A bank's rate does not jump to a new level when the ECB moves. It drifts towards a target, and it drifts faster when it is further away from that target. That gives a first-order linear differential equation:</p>
-<div class="eq">$$\frac{dr}{dt} \;=\; k\,\big(\alpha + \beta\,P(t) - r(t)\big)$$</div>
-<ul>
-  <li><span class="math">\(\alpha + \beta P\)</span> is the <b>long-run target</b>. In the long run, a 1 pp ECB hike raises the bank rate by <span class="math">\(\beta\)</span> pp. When <span class="math">\(\beta = 1\)</span> the full hike reaches customers; when <span class="math">\(\beta = 0.2\)</span> only a fifth does.</li>
-  <li><span class="math">\(k\)</span> is the <b>speed</b>. Each month the bank closes a share <span class="math">\(1-e^{-k}\)</span> of the gap, so the <b>half-life</b> is <span class="math">\(\ln 2 / k\)</span> months.</li>
-</ul>
-<h3>Solving it</h3>
-<p>Rewrite the equation as <span class="math">\(r' + k r = k(\alpha + \beta P)\)</span> and multiply by the integrating factor <span class="math">\(e^{kt}\)</span>. If the ECB rate is constant at <span class="math">\(P_n\)</span> during month <span class="math">\(n\)</span>, the exact solution over that month is</p>
-<div class="eq">$$r(n) \;=\; r^*_n + \big(r(n-1) - r^*_n\big)\,e^{-k}, \qquad r^*_n = \alpha + \beta P_n .$$</div>
-<p>Starting from the observed rate in January 2021, I solve the equation forward month by month. I then pick <span class="math">\(k, \alpha, \beta\)</span> so the solved path is as close as possible to the data (non-linear least squares with <code>scipy.optimize.least_squares</code>). As a check, I also integrate the equation numerically with <code>scipy.integrate.solve_ivp</code>. The two paths differ by less than 0.000002 percentage points.</p>
-
-<figure class="wide">
-  <img src="figures/fig1_belgium_ode_fit.png" alt="Belgian savings, term deposit and mortgage rates versus the ECB deposit rate, 2021 to 2026, with fitted ODE paths. Savings rates rise slowly to about 1 percent while the ECB rate reaches 4 percent.">
-  <figcaption><b>Figure 1.</b> Belgium, January 2021 – September 2026. Dots show the data; lines show the solved ODE. The savings rate (green) crawls up with a 6-month half-life and settles far below the ECB rate. <a href="figures/fig1_belgium_ode_fit.pdf">PDF</a></figcaption>
-</figure>
-
-<div class="table-wrap">
-<table id="ode-table">
-  <thead><tr><th>Belgium</th><th>Half-life</th><th>Long-run β</th><th>α</th><th>R²</th></tr></thead>
-  <tbody></tbody>
-</table>
-</div>
-<p class="note">"&lt; 1 month" means the fitted speed hit its upper limit: the rate adjusts within the same month, so no precise half-life can be measured from monthly data.</p>
-
-<h3>Explore every country and product</h3>
-<div class="explorer wide">
-  <div class="controls">
-    <div class="seg" id="country-seg" role="group" aria-label="Country"></div>
-    <div class="chk" id="product-chk"></div>
+  <div class="hero-chart rise d4" id="hero-chart" hidden>
+    <div class="cap">
+      <span><b>The gap</b> · Belgium, 2021–2026, % per year</span>
+      <span class="legend-inline">
+        <span><i style="border-color:var(--policy)"></i>ECB deposit rate</span>
+        <span><i style="border-color:var(--savings)"></i>Belgian savings accounts</span>
+        <span><i class="gapkey"></i>Gap kept by banks</span>
+      </span>
+    </div>
+    <svg id="hero-svg" viewBox="0 0 1000 300" role="img" aria-label="Line chart: the ECB deposit rate rises from minus 0.5 to 4 percent between 2022 and 2023 while the Belgian savings rate rises only to about 1 percent; the area between them is shaded."></svg>
   </div>
-  <div class="chart-box"><canvas id="chart" aria-label="Interactive chart of bank rates and ODE fit"></canvas></div>
-  <p class="note" id="explorer-note" style="margin:.8em 0 0"></p>
-</div>
 
-<h2>4 · Analysis 2: how much of each move gets through?</h2>
-<p>The ODE assumes one smooth exponential path. Analysis 2 checks the result with two methods that assume much less.</p>
-<p><b>(A) Pass-through per phase.</b> For the hiking phase (June 2022 → May 2024) and the cutting phase (May 2024 → December 2025), I compute</p>
-<div class="eq">$$\beta_{\text{phase}} = \frac{\Delta\,\text{bank rate}}{\Delta\,\text{ECB rate}}.$$</div>
-<p><b>(B) Distributed-lag regression</b> on the full 2003–2026 history:</p>
-<div class="eq">$$\Delta r_t = c + \sum_{j=0}^{12} b_j\,\Delta P_{t-j} + \varepsilon_t , \qquad B(h) = \sum_{j=0}^{h} b_j .$$</div>
-<p>Here <span class="math">\(b_j\)</span> is the effect on this month's bank rate of an ECB move <span class="math">\(j\)</span> months ago. The cumulative sum <span class="math">\(B(h)\)</span> is the share of a move passed on after <span class="math">\(h\)</span> months. I estimate it by OLS with Newey–West standard errors, because monthly rate changes are autocorrelated.</p>
+  <div class="kfs">
+    <div class="kf"><b>+4.50 pp</b><span>ECB deposit rate, Jun 2022 → Sep 2023 (−0.50&nbsp;% → 4.00&nbsp;%)</span></div>
+    <div class="kf red"><b>+1.8 pp</b><span>Belgian mortgage rate over the same months (after already rising +0.5 pp before the first hike)</span></div>
+    <div class="kf green"><b>+0.86 pp</b><span>Belgian savings-account rate, Jun 2022 → May 2024</span></div>
+    <div class="kf green"><b>6.1 mo</b><span>half-life of the Belgian savings rate's adjustment (ODE model)</span></div>
+  </div>
 
-<figure class="wide">
-  <img src="figures/fig2_country_comparison.png" alt="Bar charts comparing savings and mortgage pass-through across Belgium, Germany, France, the Netherlands and the euro area, and savings-rate half-lives.">
-  <figcaption><b>Figure 2.</b> Left: the share of the ECB's move that reached customers, per phase. Right: the ODE half-life of savings rates. Belgium passed on 19 % of the hikes to savers, against 29 % for the euro area. <a href="figures/fig2_country_comparison.pdf">PDF</a></figcaption>
-</figure>
+  <div class="question">How fast, and how far, do Belgian banks pass changes in the ECB policy rate on to savers? And how does Belgium compare with Germany, France, the Netherlands and with Belgian mortgages?</div>
+</header>
 
-<figure class="wide">
-  <img src="figures/fig3_cumulative_passthrough.png" alt="Cumulative pass-through over 12 months after an ECB move: term deposits near 1, mortgages around 0.4, savings around 0.3, current accounts near 0.1.">
-  <figcaption><b>Figure 3.</b> The cumulative pass-through <span class="math">\(B(h)\)</span> for Belgian products, from the regression on 2003–2026 data. Shaded bands are 95 % confidence intervals. <a href="figures/fig3_cumulative_passthrough.pdf">PDF</a></figcaption>
-</figure>
+<!-- 1 -->
+<section class="row">
+  <p class="margin-label"><span class="n">01</span>Motivation</p>
+  <div class="col">
+    <h2>Why this question</h2>
+    <p>Most Belgian household savings sit in <em>regulated savings accounts</em> (gereglementeerde spaarrekening / compte d'épargne réglementé). These accounts are tax-advantaged and banks can change their rate at any time. When the ECB started raising rates in July 2022, banks could suddenly earn up to 4&nbsp;% on the money they parked at the central bank. Savers kept earning well under 1&nbsp;%.</p>
+    <p>This became a political issue in 2023. The finance minister criticised the banks publicly, and in September 2023 the Belgian state sold a one-year state note directly to households at 2.81&nbsp;% net. It raised about €22 billion, the largest such issue on record. My question is whether this frustration is visible in the data, and whether Belgium was really worse than its neighbours.</p>
+  </div>
+</section>
 
-<div class="table-wrap">
-<table>
-  <thead><tr><th>Savings accounts</th><th>ODE β (2021–26)</th><th>β hiking</th><th>β cutting</th><th>DL B(12) (2003–26)</th><th>ODE half-life</th></tr></thead>
-  <tbody id="cmp-table"></tbody>
-</table>
-</div>
+<!-- 2 -->
+<section class="row">
+  <p class="margin-label"><span class="n">02</span>Data</p>
+  <div class="col">
+    <h2>Data</h2>
+    <p>All data comes from the public <a href="https://data.ecb.europa.eu/">ECB Data Portal</a>. It covers January 2003 to September 2026, monthly, for Belgium, Germany, France, the Netherlands and the euro area:</p>
+    <ul>
+      <li><b>ECB deposit facility rate</b> <span class="math">\(P(t)\)</span>, the rate banks earn on money parked at the ECB. The ECB publishes it daily and I average it per month.</li>
+      <li><b>Bank interest rates (MIR statistics)</b> on household products: savings accounts (notice ≤ 3 months), current accounts, term deposits (≤ 1 year) and mortgages. These are new-business rates, in % per year.</li>
+    </ul>
+    <p>That gives 21 series of 285 months each. A single script (<code>src/01_download_data.py</code>) downloads everything again through the ECB's API.</p>
+  </div>
+</section>
 
-<h2>5 · What it means</h2>
-<ol class="findings">
-  <li><b>Belgian savers got about a fifth of the ECB's hikes.</b> Three different methods agree. The ODE gives a long-run β of 0.23, the hiking phase gives 0.19, and the 2003–2026 regression gives 0.30. When the ECB paid banks 4 %, the model's long-run target for the savings rate was only about 1.1 %, and the actual rate peaked at 1.03 % in November 2024.</li>
-  <li><b>It was also slow.</b> The ODE half-life is 6.1 months, so the Belgian savings rate closed only about 11 % of its gap each month. That is why the rate was still at 0.09 % in December 2022, by which time the ECB had raised its rate to 2 %.</li>
-  <li><b>Banks <em>can</em> move fast when they have to.</b> Belgian one-year term deposits passed on 73 % of the hikes within the same month, and mortgages rose before the ECB even started. The slowness is specific to savings and current accounts, where money stays put because customers rarely switch banks.</li>
-  <li><b>Belgium was among the lowest, but not alone.</b> Belgium's savings pass-through (0.19) is below the euro area (0.29) and the Netherlands (0.36), and close to Germany (0.15). France looks generous, but its savings rate is mostly the government-set Livret A rate, not a bank decision.</li>
-  <li><b>On the way down, savings rates were sticky too.</b> Savings rates fell by only 0.12 pp per 1 pp of ECB cuts. Because they had risen so little, there was little to give back, and the gap between the ECB rate and the savings rate shrank as the ECB cut.</li>
-</ol>
+<!-- 3 -->
+<section class="row">
+  <p class="margin-label"><span class="n">03</span>Analysis 1 · ODE</p>
+  <div class="col">
+    <h2>An ODE for the bank rate</h2>
+    <p>A bank's rate does not jump to a new level when the ECB moves. It drifts towards a target, and it drifts faster when it is further away from that target. That gives a first-order linear differential equation:</p>
+    <div class="eq">$$\frac{dr}{dt} \;=\; k\,\big(\alpha + \beta\,P(t) - r(t)\big) \tag{1}$$</div>
+    <ul>
+      <li><span class="math">\(\alpha + \beta P\)</span> is the <b>long-run target</b>. In the long run, a 1 pp ECB hike raises the bank rate by <span class="math">\(\beta\)</span> pp. When <span class="math">\(\beta = 1\)</span> the full hike reaches customers; when <span class="math">\(\beta = 0.2\)</span> only a fifth does.</li>
+      <li><span class="math">\(k\)</span> is the <b>speed</b>. Each month the bank closes a share <span class="math">\(1-e^{-k}\)</span> of the gap, so the <b>half-life</b> is <span class="math">\(\ln 2 / k\)</span> months.</li>
+    </ul>
+    <h3>Solving it</h3>
+    <p>Rewrite the equation as <span class="math">\(r' + k r = k(\alpha + \beta P)\)</span> and multiply by the integrating factor <span class="math">\(e^{kt}\)</span>. If the ECB rate is constant at <span class="math">\(P_n\)</span> during month <span class="math">\(n\)</span>, the exact solution over that month is</p>
+    <div class="eq">$$r(n) \;=\; r^*_n + \big(r(n-1) - r^*_n\big)\,e^{-k}, \qquad r^*_n = \alpha + \beta P_n . \tag{2}$$</div>
+    <p>Starting from the observed rate in January 2021, I solve the equation forward month by month. I then pick <span class="math">\(k, \alpha, \beta\)</span> so the solved path is as close as possible to the data (non-linear least squares with <code>scipy.optimize.least_squares</code>). As a check, I also integrate the equation numerically with <code>scipy.integrate.solve_ivp</code>. The two paths differ by less than 0.000002 percentage points.</p>
+  </div>
 
-<h3>Limitations</h3>
-<ul>
-  <li>The ODE has no anticipation. Mortgage rates are priced off market rates that move <em>before</em> the ECB acts, so the fit for mortgages is weaker (R² 0.85). A delay or expectations term would improve it.</li>
-  <li>Monthly data cannot measure adjustment faster than one month. Those cases show as "&lt; 1 month".</li>
-  <li>These are national averages. Some Belgian banks and online banks paid much more than the average rate.</li>
-  <li>Belgian savings accounts have a legal minimum rate, and part of the return is a loyalty premium paid after 12 months. The data reports the average rate, which mixes both.</li>
-</ul>
+  <figure class="span-full">
+    <img src="figures/fig1_belgium_ode_fit.png" alt="Belgian savings, term deposit and mortgage rates versus the ECB deposit rate, 2021 to 2026, with fitted ODE paths. Savings rates rise slowly to about 1 percent while the ECB rate reaches 4 percent." loading="lazy">
+    <figcaption><span class="fig-no">Figure 1</span><span>Belgium, January 2021 – September 2026. Dots show the data; lines show the solved ODE. The savings rate (green) crawls up with a 6-month half-life and settles far below the ECB rate. <a href="figures/fig1_belgium_ode_fit.pdf">Download PDF ↓</a></span></figcaption>
+  </figure>
 
-<h2>6 · Reproduce it</h2>
-<p>All code, data and figures are in the <a href="https://github.com/ssadigov532-collab/belgian-savings-passthrough">GitHub repository</a>.</p>
-<div class="eq" style="font-family: ui-monospace, Consolas, monospace; font-size:.85rem; white-space:pre">pip install -r requirements.txt
+  <div class="col span-right">
+    <div class="table-wrap">
+    <table id="ode-table">
+      <thead><tr><th>Belgium</th><th>Half-life</th><th>Long-run β</th><th>α</th><th>R²</th></tr></thead>
+      <tbody></tbody>
+    </table>
+    </div>
+    <p class="note">"&lt; 1 month" means the fitted speed hit its upper limit: the rate adjusts within the same month, so no precise half-life can be measured from monthly data.</p>
+
+    <h3>Explore every country and product</h3>
+  </div>
+
+  <div class="explorer span-full">
+    <div class="controls">
+      <div class="seg" id="country-seg" role="group" aria-label="Country"></div>
+      <div class="chk" id="product-chk"></div>
+    </div>
+    <div class="chart-box"><canvas id="chart" aria-label="Interactive chart of bank rates and ODE fit"></canvas></div>
+    <p class="note" id="explorer-note"></p>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="row">
+  <p class="margin-label"><span class="n">04</span>Analysis 2 · Pass-through</p>
+  <div class="col">
+    <h2>How much of each move gets through?</h2>
+    <p>The ODE assumes one smooth exponential path. Analysis 2 checks the result with two methods that assume much less.</p>
+    <p><b>(A) Pass-through per phase.</b> For the hiking phase (June 2022 → May 2024) and the cutting phase (May 2024 → December 2025), I compute</p>
+    <div class="eq">$$\beta_{\text{phase}} = \frac{\Delta\,\text{bank rate}}{\Delta\,\text{ECB rate}}. \tag{3}$$</div>
+    <p><b>(B) Distributed-lag regression</b> on the full 2003–2026 history:</p>
+    <div class="eq">$$\Delta r_t = c + \sum_{j=0}^{12} b_j\,\Delta P_{t-j} + \varepsilon_t , \qquad B(h) = \sum_{j=0}^{h} b_j . \tag{4}$$</div>
+    <p>Here <span class="math">\(b_j\)</span> is the effect on this month's bank rate of an ECB move <span class="math">\(j\)</span> months ago. The cumulative sum <span class="math">\(B(h)\)</span> is the share of a move passed on after <span class="math">\(h\)</span> months. I estimate it by OLS with Newey–West standard errors, because monthly rate changes are autocorrelated.</p>
+  </div>
+
+  <figure class="span-full">
+    <img src="figures/fig2_country_comparison.png" alt="Bar charts comparing savings and mortgage pass-through across Belgium, Germany, France, the Netherlands and the euro area, and savings-rate half-lives." loading="lazy">
+    <figcaption><span class="fig-no">Figure 2</span><span>Left: the share of the ECB's move that reached customers, per phase. Right: the ODE half-life of savings rates. Belgium passed on 19&nbsp;% of the hikes to savers, against 29&nbsp;% for the euro area. <a href="figures/fig2_country_comparison.pdf">Download PDF ↓</a></span></figcaption>
+  </figure>
+
+  <figure class="span-right">
+    <img src="figures/fig3_cumulative_passthrough.png" alt="Cumulative pass-through over 12 months after an ECB move: term deposits near 1, mortgages around 0.4, savings around 0.3, current accounts near 0.1." loading="lazy">
+    <figcaption><span class="fig-no">Figure 3</span><span>The cumulative pass-through <span class="math">\(B(h)\)</span> for Belgian products, from the regression on 2003–2026 data. Shaded bands are 95&nbsp;% confidence intervals. <a href="figures/fig3_cumulative_passthrough.pdf">Download PDF ↓</a></span></figcaption>
+  </figure>
+
+  <div class="col span-right">
+    <div class="table-wrap">
+    <table>
+      <thead><tr><th>Savings accounts</th><th>ODE β (2021–26)</th><th>β hiking</th><th>β cutting</th><th>DL B(12) (2003–26)</th><th>ODE half-life</th></tr></thead>
+      <tbody id="cmp-table"></tbody>
+    </table>
+    </div>
+  </div>
+</section>
+
+<!-- 5 -->
+<section class="row">
+  <p class="margin-label"><span class="n">05</span>Interpretation</p>
+  <div class="col">
+    <h2>What it means</h2>
+    <ol class="findings">
+      <li><b>Belgian savers got about a fifth of the ECB's hikes.</b> Three different methods agree. The ODE gives a long-run β of 0.23, the hiking phase gives 0.19, and the 2003–2026 regression gives 0.30. When the ECB paid banks 4&nbsp;%, the model's long-run target for the savings rate was only about 1.1&nbsp;%, and the actual rate peaked at 1.03&nbsp;% in November 2024.</li>
+      <li><b>It was also slow.</b> The ODE half-life is 6.1 months, so the Belgian savings rate closed only about 11&nbsp;% of its gap each month. That is why the rate was still at 0.09&nbsp;% in December 2022, by which time the ECB had raised its rate to 2&nbsp;%.</li>
+      <li><b>Banks <em>can</em> move fast when they have to.</b> Belgian one-year term deposits passed on 73&nbsp;% of the hikes within the same month, and mortgages rose before the ECB even started. The slowness is specific to savings and current accounts, where money stays put because customers rarely switch banks.</li>
+      <li><b>Belgium was among the lowest, but not alone.</b> Belgium's savings pass-through (0.19) is below the euro area (0.29) and the Netherlands (0.36), and close to Germany (0.15). France looks generous, but its savings rate is mostly the government-set Livret A rate, not a bank decision.</li>
+      <li><b>On the way down, savings rates were sticky too.</b> Savings rates fell by only 0.12 pp per 1 pp of ECB cuts. Because they had risen so little, there was little to give back, and the gap between the ECB rate and the savings rate shrank as the ECB cut.</li>
+    </ol>
+
+    <h3>Limitations</h3>
+    <ul>
+      <li>The ODE has no anticipation. Mortgage rates are priced off market rates that move <em>before</em> the ECB acts, so the fit for mortgages is weaker (R² 0.85). A delay or expectations term would improve it.</li>
+      <li>Monthly data cannot measure adjustment faster than one month. Those cases show as "&lt; 1 month".</li>
+      <li>These are national averages. Some Belgian banks and online banks paid much more than the average rate.</li>
+      <li>Belgian savings accounts have a legal minimum rate, and part of the return is a loyalty premium paid after 12 months. The data reports the average rate, which mixes both.</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 6 -->
+<section class="row">
+  <p class="margin-label"><span class="n">06</span>Reproducibility</p>
+  <div class="col">
+    <h2>Reproduce it</h2>
+    <p>All code, data and figures are in the <a href="https://github.com/ssadigov532-collab/belgian-savings-passthrough">GitHub repository</a>.</p>
+<pre class="code">pip install -r requirements.txt
 python src/01_download_data.py          # ECB data
 python src/02_ode_model.py              # Analysis 1 + Figure 1
 python src/03_passthrough_regression.py # Analysis 2 + Figures 2-3
-python src/04_build_website_data.py     # this website's data</div>
+python src/04_build_website_data.py     # this website's data</pre>
+  </div>
+</section>
 
-<footer>Data: European Central Bank, Data Portal (MIR and FM datasets). Project for Advanced Mathematics for Business and Technology, Vrije Universiteit Brussel. Built with Python (pandas, SciPy, statsmodels, matplotlib), Chart.js and KaTeX.</footer>
-</main>
+</div>
+
+<footer><div class="wrap">Data: European Central Bank, Data Portal (MIR and FM datasets). Project for Advanced Mathematics for Business and Technology, Vrije Universiteit Brussel. Built with Python (pandas, SciPy, statsmodels, matplotlib), Chart.js and KaTeX.</div></footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/katex.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/contrib/auto-render.min.js"></script>
@@ -206,6 +380,7 @@ python src/04_build_website_data.py     # this website's data</div>
   const COUNTRIES = { BE: "Belgium", DE: "Germany", FR: "France", NL: "Netherlands", U2: "Euro area" };
   const PRODUCTS = { savings: "Savings", overnight: "Current accounts", term1y: "Term deposits ≤1y", mortgage: "Mortgages" };
   const COLORVAR = { savings: "--savings", overnight: "--overnight", term1y: "--term", mortgage: "--mortgage" };
+  if (window.Chart) { Chart.defaults.font.family = "IBM Plex Sans, sans-serif"; }
   const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
   const hl = s => s.within_month ? "< 1 month" : s.half_life.toFixed(1) + " months";
   const f2 = x => (x === null || x === undefined) ? "–" : x.toFixed(2);
@@ -213,8 +388,56 @@ python src/04_build_website_data.py     # this website's data</div>
   let state = { country: "BE", products: new Set(["savings", "mortgage", "term1y"]) };
   let chart, data;
 
-  fetch("data.json").then(r => r.json()).then(d => { data = d; buildTables(); buildControls(); draw(); })
+  fetch("data.json").then(r => r.json()).then(d => { data = d; heroChart(); buildTables(); buildControls(); draw(); })
     .catch(() => { document.getElementById("explorer-note").textContent = "Interactive chart could not load its data (open the page through a web server)."; });
+
+  /* Hero: ECB rate vs Belgian savings rate, gap shaded */
+  function heroChart() {
+    const svg = document.getElementById("hero-svg"), NS = "http://www.w3.org/2000/svg";
+    const W = 1000, H = 300, L = 34, R = 150, T = 14, B = 26;
+    const m = data.months, p = data.policy, s = data.series.BE_savings.observed;
+    const ymin = -1, ymax = 4.5;
+    const x = i => L + (W - L - R) * i / (m.length - 1);
+    const y = v => T + (H - T - B) * (ymax - v) / (ymax - ymin);
+    const el = (tag, attrs, parent = svg) => { const e = document.createElementNS(NS, tag);
+      for (const k in attrs) e.setAttribute(k, attrs[k]); parent.appendChild(e); return e; };
+
+    [-1, 0, 1, 2, 3, 4].forEach(v => {
+      el("line", { x1: L, x2: W - R, y1: y(v), y2: y(v), stroke: css("--rule"), "stroke-width": v === 0 ? 1.2 : .7 });
+      el("text", { x: L - 8, y: y(v) + 4, "text-anchor": "end" }).textContent = v + "%";
+    });
+    m.forEach((mm, i) => { if (mm.endsWith("-01")) {
+      el("line", { x1: x(i), x2: x(i), y1: H - B, y2: H - B + 5, stroke: css("--muted"), "stroke-width": .8 });
+      el("text", { x: x(i), y: H - 6, "text-anchor": "middle" }).textContent = mm.slice(0, 4);
+    }});
+
+    // gap area (only where ECB > savings)
+    let top = "", bot = "";
+    m.forEach((_, i) => { const hi = Math.max(p[i], s[i]); top += (i ? "L" : "M") + x(i) + "," + y(hi); });
+    for (let i = m.length - 1; i >= 0; i--) bot += "L" + x(i) + "," + y(s[i]);
+    el("path", { d: top + bot + "Z", fill: css("--gap"), class: "fade" });
+
+    const line = (vals, color, w) => {
+      const d = vals.map((v, i) => (i ? "L" : "M") + x(i).toFixed(1) + "," + y(v).toFixed(1)).join("");
+      const path = el("path", { d, fill: "none", stroke: color, "stroke-width": w, "stroke-linejoin": "round", class: "draw" });
+      path.style.setProperty("--len", Math.ceil(path.getTotalLength()));
+    };
+    line(p, css("--policy"), 2);
+    line(s, css("--savings"), 2.6);
+
+    // annotate the widest gap
+    let gi = 0; m.forEach((_, i) => { if (p[i] - s[i] > p[gi] - s[gi]) gi = i; });
+    const g = el("g", { class: "fade" });
+    el("line", { x1: x(gi), x2: x(gi), y1: y(p[gi]) + 3, y2: y(s[gi]) - 3, stroke: css("--gold"), "stroke-width": 1.2, "stroke-dasharray": "3 3" }, g);
+    el("text", { x: x(gi) + 10, y: (y(p[gi]) + y(s[gi])) / 2 - 4, class: "ann" }, g).textContent = "the gap";
+    el("text", { x: x(gi) + 10, y: (y(p[gi]) + y(s[gi])) / 2 + 13, class: "ann-num" }, g).textContent = (p[gi] - s[gi]).toFixed(2) + " pp";
+
+    // end labels
+    const last = m.length - 1;
+    el("text", { x: W - R + 10, y: y(p[last]) + 4, class: "fade", style: "fill:" + css("--policy") + ";font-weight:600" }).textContent = "ECB " + p[last].toFixed(2) + "%";
+    el("text", { x: W - R + 10, y: y(s[last]) + 4, class: "fade", style: "fill:" + css("--savings") + ";font-weight:600" }).textContent = "Savings " + s[last].toFixed(2) + "%";
+    document.getElementById("hero-chart").hidden = false;
+  }
 
   function buildTables() {
     const tb = document.querySelector("#ode-table tbody");
@@ -258,12 +481,12 @@ python src/04_build_website_data.py     # this website's data</div>
       if (!state.products.has(p)) return;
       const s = data.series[state.country + "_" + p], col = css(COLORVAR[p]);
       ds.push({ label: PRODUCTS[p] + " (data)", data: s.observed, borderColor: col, backgroundColor: col,
-                showLine: false, pointRadius: 2.5, pointHoverRadius: 4 });
+                showLine: false, pointRadius: 2.2, pointHoverRadius: 4 });
       ds.push({ label: PRODUCTS[p] + " (ODE)", data: s.model, borderColor: col, borderWidth: 2.2, pointRadius: 0, fill: false });
       notes.push(`${PRODUCTS[p]}: half-life ${hl(s)}, long-run β ${f2(s.beta)}`);
     });
     document.getElementById("explorer-note").textContent = COUNTRIES[state.country] + " — " + (notes.join(" · ") || "select a product");
-    const grid = css("--line"), ink = css("--muted");
+    const grid = css("--rule"), ink = css("--muted"), font = { family: "IBM Plex Sans", size: 11 };
     if (chart) chart.destroy();
     chart = new Chart(document.getElementById("chart"), {
       type: "line", data: { labels, datasets: ds },
@@ -271,13 +494,16 @@ python src/04_build_website_data.py     # this website's data</div>
         responsive: true, maintainAspectRatio: false, animation: false,
         interaction: { mode: "index", intersect: false },
         plugins: {
-          legend: { labels: { color: ink, boxWidth: 12, font: { size: 11 },
+          legend: { align: "start", labels: { color: ink, boxWidth: 14, boxHeight: 2, font,
                     filter: i => !i.text.endsWith("(data)") } },
-          tooltip: { callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y == null ? "–" : c.parsed.y.toFixed(2)} %` } }
+          tooltip: { backgroundColor: css("--ink"), titleColor: css("--paper"), bodyColor: css("--paper"),
+                     titleFont: { family: "IBM Plex Mono", size: 11 }, bodyFont: { family: "IBM Plex Mono", size: 11 },
+                     cornerRadius: 0, padding: 10,
+                     callbacks: { label: c => `${c.dataset.label}: ${c.parsed.y == null ? "–" : c.parsed.y.toFixed(2)} %` } }
         },
         scales: {
-          x: { ticks: { color: ink, maxTicksLimit: 8, autoSkip: true }, grid: { color: grid } },
-          y: { ticks: { color: ink, callback: v => v + " %" }, grid: { color: grid } }
+          x: { ticks: { color: ink, maxTicksLimit: 8, autoSkip: true, font }, grid: { display: false }, border: { color: css("--rule-strong") } },
+          y: { ticks: { color: ink, font, callback: v => v + " %" }, grid: { color: grid }, border: { display: false } }
         }
       }
     });
