@@ -344,6 +344,7 @@
       <li>The ODE has no anticipation. Mortgage rates are priced off market rates that move <em>before</em> the ECB acts, so the fit for mortgages is weaker (R² 0.85). A delay or expectations term would improve it.</li>
       <li>Monthly data cannot measure adjustment faster than one month. Those cases show as "&lt; 1 month".</li>
       <li>These are national averages. Some Belgian banks and online banks paid much more than the average rate.</li>
+      <li><b>Robustness:</b> the ODE starts in January 2021, which is a choice. Re-estimating it from 2019, 2020, 2021 or 2022 gives the same answer for Belgian savings: β = 0.23–0.24 and a half-life of 6.1 months (<code>src/05_robustness_start_date.py</code>).</li>
       <li>Belgian savings accounts have a legal minimum rate, and part of the return is a loyalty premium paid after 12 months. The data reports the average rate, which mixes both.</li>
     </ul>
   </div>

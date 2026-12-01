@@ -97,6 +97,17 @@ off market expectations, fit less well (R² 0.85). Monthly data cannot resolve
 adjustment faster than one month. The figures are national averages, and Belgian
 savings rates include a loyalty premium.
 
+**Robustness (`src/05_robustness_start_date.py`):** the ODE is solved from
+January 2021, which is a choice. Re-estimating it with other start dates barely
+changes the savings-account results:
+
+| Savings accounts | β from 2019 | β from 2020 | β from 2021 | β from 2022 | half-life range |
+|---|---|---|---|---|---|
+| Belgium | 0.23 | 0.23 | 0.23 | 0.24 | 6.1 months |
+| Germany | 0.19 | 0.19 | 0.19 | 0.18 | 7.5–7.6 months |
+| Netherlands | 0.42 | 0.42 | 0.43 | 0.43 | 5.0–5.1 months |
+| Euro area | 0.32 | 0.32 | 0.31 | 0.28 | 2.3–2.4 months |
+
 ## Figures
 
 | File | Content | Made by |
@@ -113,6 +124,7 @@ python src/01_download_data.py          # download ECB data
 python src/02_ode_model.py              # Analysis 1 + Figure 1
 python src/03_passthrough_regression.py # Analysis 2 + Figures 2-3
 python src/04_build_website_data.py     # copy figures + data.json into docs/
+python src/05_robustness_start_date.py  # robustness: other ODE start dates
 ```
 
 The website is a static page in `docs/`, served by GitHub Pages.
@@ -129,7 +141,8 @@ The website is a static page in `docs/`, served by GitHub Pages.
 │   ├── 01_download_data.py
 │   ├── 02_ode_model.py          # Analysis 1
 │   ├── 03_passthrough_regression.py  # Analysis 2
-│   └── 04_build_website_data.py
+│   ├── 04_build_website_data.py
+│   └── 05_robustness_start_date.py   # robustness check
 ├── results/                     # parameter tables and fitted paths (CSV)
 ├── figures/                     # figures as PDF (+ PNG)
 └── docs/                        # website source (index.html, data.json, figures)
